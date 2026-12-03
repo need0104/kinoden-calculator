@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#5b6ee1">
-<meta name="description" content="基礎値・加算・乗算から最終ステータスを計算。目標逆算と強化バランスにも対応。">
-<title>きの伝基礎値計算機</title>
+<meta name="description" content="基礎値・加算・乗算から最終ステータスを計算。目標達成に必要な強化量も確認できます。">
+<title>きの伝ステータス計算機</title>
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{color-scheme:light;--bg:#f4f6ff;--card:#fff;--ink:#20243a;--muted:#69708a;--accent:#596de2;--line:#e3e7f5}
@@ -17,11 +17,25 @@ label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}input{width
 .result{background:#f0f3ff;border-radius:14px;padding:16px;margin-top:12px}.result small{display:block;color:var(--muted);font-size:12px}.big{font-size:29px;font-weight:800;letter-spacing:-.5px;margin:5px 0 8px;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#f8f9ff;border:1px solid var(--line);padding:12px;border-radius:12px}.stat small{display:block;color:var(--muted);font-size:11px}.stat strong{display:block;margin-top:5px;font-size:16px;overflow-wrap:anywhere}
 button{border:0;border-radius:12px;padding:12px 15px;background:var(--accent);color:white;font-size:14px;font-weight:700;cursor:pointer;width:100%;margin-top:12px}.secondary{background:#eef0fa;color:#424b70}.status{font-size:13px;font-weight:700;margin-top:10px}.ok{color:#188451}.warn{color:#b26a16}.foot{font-size:11px;color:var(--muted);line-height:1.6;text-align:center;margin-top:20px}
 @media(max-width:420px){main{padding:17px 12px 36px}.card{padding:15px}.grid{grid-template-columns:1fr}.big{font-size:25px}}
+.statue-details{padding:14px 15px}
+.statue-details summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-size:17px;font-weight:750;min-height:34px;user-select:none}
+.statue-details summary::-webkit-details-marker{display:none}
+.statue-details summary::before{content:"▶";font-size:12px;color:var(--accent);transition:transform .18s ease}
+.statue-details[open] summary{margin-bottom:10px}
+.statue-details[open] summary::before{transform:rotate(90deg)}
+.statue-content{min-width:0}
+.statue-content .hint{margin:0 0 10px}
+.statue-table{border-collapse:separate;border-spacing:0;font-size:11px;white-space:nowrap}
+.statue-table th,.statue-table td{padding:10px 12px;border:1px solid var(--line);text-align:center}
+.statue-table thead th{background:#eef1ff;color:#39436f;font-weight:700}
+.statue-table tbody th{background:#f6f7ff;color:#39436f}
+.statue-table tbody td{font-variant-numeric:tabular-nums}
+
 </style>
 </head>
 <body>
 <main>
-<header class="hero"><div class="mark">🍄</div><h1>きの伝基礎値計算機</h1><p>基礎値・加算・乗算を自由に入力して最終値を計算</p></header>
+<header class="hero"><div class="mark">🍄</div><h1>きの伝ステータス計算機</h1><p>基礎値・加算・乗算を自由に入力して最終値を計算<br><b>追加機能の試作品</b></p></header>
 
 <section class="card">
 <h2>① 現在のステータス</h2><p class="hint">初期値はすべて0。自分の数値を入力してください。</p>
@@ -59,12 +73,79 @@ button{border:0;border-radius:12px;padding:12px 15px;background:var(--accent);co
 </div>
 </section>
 
-<section class="card">
-<h2>⑤ 強化バランス計算</h2><p class="hint">入力した予定強化後、目標に届くために残りの項目をどれだけ伸ばすかを比較できます。各結果はその項目だけを追加した場合です。</p>
-<div class="stat"><small>基礎値だけで補う</small><strong id="balanceBase">計算不可</strong></div>
-<div class="stat" style="margin-top:9px"><small>加算だけで補う</small><strong id="balanceAdd">計算不可</strong></div>
-<div class="stat" style="margin-top:9px"><small>乗算だけで補う</small><strong id="balanceMulti">計算不可</strong></div>
+
+<details class="card martial-details">
+<summary>武魂</summary>
+<section class="card preview-card">
+<h2>⑤ レベル別ステータス一覧</h2>
+<p class="hint">Lvごとの各ステータスを確認できます。表は左右にスクロールできます。</p>
+<div class="table-note">表示イメージ：下記はLv1〜5の抜粋です。完成版では受け取ったLv1〜100をすべて掲載します。</div>
+<div class="table-wrap"><table class="level-table"><thead><tr><th>Lv</th><th>体力乗算</th><th>体力回復加算</th><th>防御乗算</th><th>対ボスダメ軽減</th><th>攻撃乗算</th><th>治癒率</th><th>会心抵抗</th><th>仲間会心率</th><th>仲間会心ダメージ</th><th>会心ダメ加算</th><th>技能会心ダメージ</th><th>反撃ダメ</th><th>仲間ダメ</th><th>連撃ダメ</th><th>対ボスダメージ</th><th>通常ダメ</th><th>技能ダメ</th></tr></thead><tbody><tr><td>1</td><td>20.3%</td><td>15.05%</td><td>20.3%</td><td>3.55%</td><td>20.3%</td><td>10.00%</td><td>168.8%</td><td>10%</td><td>120.4%</td><td>168.8%</td><td>20.05%</td><td>337.5%</td><td>45.15%</td><td>337.5%</td><td>30.10%</td><td>135.0%</td><td>45.15%</td></tr><tr><td>2</td><td>22.1%</td><td>16.40%</td><td>22.1%</td><td>3.85%</td><td>22.1%</td><td>10.55%</td><td>184.1%</td><td>10%</td><td>131.0%</td><td>184.1%</td><td>21.85%</td><td>368.2%</td><td>49.15%</td><td>368.2%</td><td>32.75%</td><td>147.3%</td><td>49.15%</td></tr><tr><td>3</td><td>23.9%</td><td>17.75%</td><td>23.9%</td><td>4.15%</td><td>23.9%</td><td>11.05%</td><td>199.4%</td><td>10%</td><td>141.8%</td><td>199.4%</td><td>23.65%</td><td>398.9%</td><td>53.15%</td><td>398.9%</td><td>35.45%</td><td>159.5%</td><td>53.15%</td></tr><tr><td>4</td><td>25.8%</td><td>19.15%</td><td>25.8%</td><td>4.50%</td><td>25.8%</td><td>11.55%</td><td>214.8%</td><td>10%</td><td>153.0%</td><td>214.8%</td><td>25.50%</td><td>429.5%</td><td>57.35%</td><td>429.5%</td><td>38.25%</td><td>171.8%</td><td>57.35%</td></tr><tr><td>5</td><td>27.6%</td><td>20.45%</td><td>27.6%</td><td>4.80%</td><td>27.6%</td><td>12.05%</td><td>230.1%</td><td>10%</td><td>163.6%</td><td>230.1%</td><td>27.30%</td><td>460.2%</td><td>61.35%</td><td>460.2%</td><td>40.90%</td><td>184.1%</td><td>61.35%</td></tr></tbody></table></div>
 </section>
+<section class="card preview-card">
+<h2>⑥ レベルアップ必要数</h2>
+<p class="hint">次のレベルに上げるために必要な数値です。</p>
+<div class="cost-table-wrap"><table class="cost-table"><thead><tr><th>レベル帯</th><th>1レベルごとの増加</th><th>必要数の例</th></tr></thead><tbody>
+<tr><td>Lv1〜20</td><td>+100</td><td>Lv1→2：500 ／ Lv19→20：2,300</td></tr>
+<tr><td>Lv20〜40</td><td>+200</td><td>Lv20→21：2,400 ／ Lv39→40：6,200</td></tr>
+<tr><td>Lv40〜60</td><td>+400</td><td>Lv40→41：6,400 ／ Lv59→60：14,000</td></tr>
+<tr><td>Lv60〜80</td><td>+600</td><td>Lv60→61：14,400 ／ Lv79→80：25,800</td></tr>
+<tr><td>Lv80〜100</td><td>+800</td><td>Lv80→81：26,400 ／ Lv99→100：41,600</td></tr>
+</tbody></table></div>
+<h3 class="subhead">10レベルごとの累計必要数</h3>
+<div class="cumulative-grid">
+<div class="cumulative-item"><span>Lv10</span><strong>8,100</strong></div><div class="cumulative-item"><span>Lv20</span><strong>26,600</strong></div><div class="cumulative-item"><span>Lv30</span><strong>59,600</strong></div><div class="cumulative-item"><span>Lv40</span><strong>112,600</strong></div><div class="cumulative-item"><span>Lv50</span><strong>194,600</strong></div><div class="cumulative-item"><span>Lv60</span><strong>316,600</strong></div><div class="cumulative-item"><span>Lv70</span><strong>487,600</strong></div><div class="cumulative-item"><span>Lv80</span><strong>718,600</strong></div><div class="cumulative-item"><span>Lv90</span><strong>1,018,600</strong></div><div class="cumulative-item"><span>Lv100</span><strong>1,398,600</strong></div>
+</div>
+<div class="total-box"><small>Lv1からLv100までの累計必要数</small><strong>1,398,600</strong></div>
+</section>
+</details>
+<details class="card statue-details">
+<summary>彫像</summary>
+<section class="statue-content">
+<p class="hint">項目は横一列で表示しています。左右にスクロールできます。</p>
+<div class="soul-stats-wrap"><table class="statue-table"><thead><tr><th>品質</th><th>攻撃乗算</th><th>体力乗算</th><th>防御乗算</th><th>会心ダメ加算</th><th>会心抵抗加算</th><th>ボスダメージ</th><th>技能ダメ</th><th>仲間ダメ</th><th>連撃乗算</th><th>反撃乗算</th></tr></thead><tbody>
+<tr><th>S</th><td>12〜15</td><td>12〜15</td><td>12〜15</td><td>48〜60</td><td>48〜60</td><td>16.8〜21</td><td>36〜45</td><td>36〜45</td><td>48〜60</td><td>48〜60</td></tr>
+<tr><th>SS</th><td>15〜17.5</td><td>15〜17.5</td><td>15〜17.5</td><td>60〜70</td><td>60〜70</td><td>21〜24.5</td><td>45〜52.5</td><td>45〜52.5</td><td>60〜70</td><td>60〜70</td></tr>
+<tr><th>SSS</th><td>17.5〜20</td><td>17.5〜20</td><td>17.5〜20</td><td>70〜80</td><td>70〜80</td><td>24.5〜28</td><td>52.5〜60</td><td>52.5〜60</td><td>70〜80</td><td>70〜80</td></tr>
+</tbody></table></div>
+</section>
+</details>
+<style>
+.martial-details{padding:14px 15px}
+.martial-details summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-size:17px;font-weight:750;min-height:34px;user-select:none}
+.martial-details summary::-webkit-details-marker{display:none}
+.martial-details summary::before{content:"▶";font-size:12px;color:var(--accent);transition:transform .18s ease}
+.martial-details[open] summary{margin-bottom:10px}
+.martial-details[open] summary::before{transform:rotate(90deg)}
+.martial-details>.preview-card{margin:10px 0;padding:15px;box-shadow:none}
+.martial-details>.preview-card:last-of-type{margin-bottom:0}
+.preview-card h3.subhead{font-size:14px;margin:18px 0 10px}
+.table-note{font-size:11px;color:var(--muted);background:#f6f7fc;padding:9px 10px;border-radius:9px;margin-bottom:10px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;max-width:100%;-webkit-overflow-scrolling:touch}
+.level-table,.cost-table{border-collapse:separate;border-spacing:0;font-size:11px;white-space:nowrap}
+.level-table th,.level-table td,.cost-table th,.cost-table td{padding:9px 10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center}
+.level-table th,.cost-table th{background:#eef1ff;color:#39436f;font-weight:700;position:sticky;top:0}
+.level-table td:first-child,.level-table th:first-child{position:sticky;left:0;background:#f6f7ff;font-weight:800;z-index:1}
+.level-table th:first-child{z-index:2}
+.level-table tr:last-child td,.cost-table tr:last-child td{border-bottom:0}
+.cost-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.cost-table{width:100%;white-space:normal;min-width:490px}
+.cost-table td:first-child{font-weight:700;white-space:nowrap}
+.cumulative-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cumulative-item{display:flex;justify-content:space-between;gap:8px;align-items:center;background:#f8f9ff;border:1px solid var(--line);padding:10px 11px;border-radius:10px;font-size:12px}
+.cumulative-item span{color:var(--muted)}
+.cumulative-item strong{font-size:13px;font-variant-numeric:tabular-nums}
+.total-box{margin-top:12px;padding:15px;border-radius:13px;background:#eef1ff;text-align:center}
+.total-box small{display:block;color:var(--muted);font-size:11px}
+.total-box strong{display:block;font-size:25px;color:#465acb;margin-top:4px}
+@media(max-width:420px){.cumulative-grid{grid-template-columns:1fr 1fr}}
+.soul-stats-card h2{margin-bottom:8px}
+.soul-stats-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.soul-stats-row{display:flex;gap:7px;width:max-content;white-space:nowrap}
+.soul-stats-row div{display:flex;align-items:center;justify-content:center;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#f2f4ff;color:#39436f;font-size:12px;font-weight:700}
+
+</style>
+
 <button class="secondary" id="reset">すべて0にリセット</button>
 <p class="foot">計算式：基礎値 × (1＋加算合計÷100) × (1＋乗算合計÷100)<br>加算・乗算の追加量は「％ポイント」です。ゲーム内の端数処理により表示値と差が出る場合があります。</p>
 </main>
@@ -90,7 +171,6 @@ function update(){
  el("projectedState").textContent=t<=0?"目標値を入力してください":projected>=t?"目標達成！":"目標まであと "+fmt(t-projected);
  el("projectedState").className="status "+(t>0&&projected>=t?"ok":"warn");
  el("needBase").textContent=needed(nBase);el("needAdd").textContent=needed(nAdd);el("needMulti").textContent=needed(nMulti);
- el("balanceBase").textContent=needed(nBase);el("balanceAdd").textContent=needed(nAdd);el("balanceMulti").textContent=needed(nMulti);
 }
 ids.forEach(id=>el(id).addEventListener("input",update));
 el("reset").addEventListener("click",()=>{ids.forEach(id=>el(id).value="0");update()});
