@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#5b6ee1">
+<meta name="description" content="基礎値・加算・乗算から最終ステータスを計算。目標達成に必要な強化量も確認できます。">
+<title>きの伝ステータス計算機</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light;--bg:#f4f6ff;--card:#fff;--ink:#20243a;--muted:#69708a;--accent:#596de2;--line:#e3e7f5}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#eef1ff,#f8f9ff 55%,#edf7ff);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}
+main{max-width:680px;margin:auto;padding:24px 15px 48px}.hero{text-align:center;padding:14px 5px 20px}.hero .mark{display:inline-grid;place-items:center;width:54px;height:54px;border-radius:18px;background:#e2e7ff;font-size:28px}.hero h1{font-size:25px;margin:12px 0 6px}.hero p{margin:0;color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:19px;margin:13px 0;box-shadow:0 7px 24px #303b8010}
+h2{font-size:17px;margin:0 0 14px}.hint{font-size:12px;color:var(--muted);margin:-7px 0 13px}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}input{width:100%;padding:12px 13px;border:1px solid #d8deef;border-radius:11px;font-size:16px;background:#fbfcff;color:var(--ink);outline:none}input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #596de21b}
+.result{background:#f0f3ff;border-radius:14px;padding:16px;margin-top:12px}.result small{display:block;color:var(--muted);font-size:12px}.big{font-size:29px;font-weight:800;letter-spacing:-.5px;margin:5px 0 8px;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#f8f9ff;border:1px solid var(--line);padding:12px;border-radius:12px}.stat small{display:block;color:var(--muted);font-size:11px}.stat strong{display:block;margin-top:5px;font-size:16px;overflow-wrap:anywhere}
+button{border:0;border-radius:12px;padding:12px 15px;background:var(--accent);color:white;font-size:14px;font-weight:700;cursor:pointer;width:100%;margin-top:12px}.secondary{background:#eef0fa;color:#424b70}.status{font-size:13px;font-weight:700;margin-top:10px}.ok{color:#188451}.warn{color:#b26a16}.foot{font-size:11px;color:var(--muted);line-height:1.6;text-align:center;margin-top:20px}
+@media(max-width:420px){main{padding:17px 12px 36px}.card{padding:15px}.grid{grid-template-columns:1fr}.big{font-size:25px}}
+.statue-details{padding:14px 15px}
+.statue-details summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-size:17px;font-weight:750;min-height:34px;user-select:none}
+.statue-details summary::-webkit-details-marker{display:none}
+.statue-details summary::before{content:"▶";font-size:12px;color:var(--accent);transition:transform .18s ease}
+.statue-details[open] summary{margin-bottom:10px}
+.statue-details[open] summary::before{transform:rotate(90deg)}
+.statue-content{min-width:0}
+.statue-content .hint{margin:0 0 10px}
+.statue-table{border-collapse:separate;border-spacing:0;font-size:11px;white-space:nowrap}
+.statue-table th,.statue-table td{padding:10px 12px;border:1px solid var(--line);text-align:center}
+.statue-table thead th{background:#eef1ff;color:#39436f;font-weight:700}
+.statue-table tbody th{background:#f6f7ff;color:#39436f}
+.statue-table tbody td{font-variant-numeric:tabular-nums}
+
+</style>
+</head>
+<body>
+<main>
+<header class="hero"><div class="mark">🍄</div><h1>きの伝ステータス計算機</h1><p>基礎値・加算・乗算を自由に入力して最終値を計算</p></header>
+
+<section class="card">
+<h2>① 現在のステータス</h2><p class="hint">初期値はすべて0。自分の数値を入力してください。</p>
+<label for="base">基礎値の合計</label><input id="base" type="number" step="any" value="0">
+<label for="add">加算の合計（％）</label><input id="add" type="number" step="any" value="0">
+<label for="multi">乗算の合計（％）</label><input id="multi" type="number" step="any" value="0">
+<div class="result"><small>現在の最終ステータス</small><div class="big" id="current">0</div></div>
+</section>
+
+<section class="card">
+<h2>② 目標ステータス</h2>
+<label for="target">目標値</label><input id="target" type="number" step="any" min="0" value="0" placeholder="目標数値">
+<div class="grid" style="margin-top:12px">
+<div class="stat"><small>目標との差（現在）</small><strong id="gap">0</strong></div>
+<div class="stat"><small>達成状況</small><strong id="goalState">目標未設定</strong></div>
+</div>
+</section>
+
+<section class="card">
+<h2>③ 増やす予定の数値</h2><p class="hint">予定している強化量を入力。変更しない項目は0のままでOK。</p>
+<label for="baseUp">基礎値の追加</label><input id="baseUp" type="number" step="any" value="0">
+<label for="addUp">加算の追加（％ポイント）</label><input id="addUp" type="number" step="any" value="0">
+<label for="multiUp">乗算の追加（％ポイント）</label><input id="multiUp" type="number" step="any" value="0">
+<div class="result"><small>予定強化後の最終ステータス</small><div class="big" id="projected">0</div>
+<div class="grid"><div class="stat"><small>現在からの上昇量</small><strong id="increase">0</strong></div><div class="stat"><small>目標との差</small><strong id="projectedGap">0</strong></div></div>
+<div class="status" id="projectedState"></div></div>
+</section>
+
+<section class="card">
+<h2>④ 目標達成に必要な残りの強化量</h2><p class="hint">③の予定強化を反映したうえで、各項目だけを追加で伸ばす場合の必要量です。</p>
+<div class="grid">
+<div class="stat"><small>基礎値を追加</small><strong id="needBase">計算不可</strong></div>
+<div class="stat"><small>加算を追加（％ポイント）</small><strong id="needAdd">計算不可</strong></div>
+<div class="stat"><small>乗算を追加（％ポイント）</small><strong id="needMulti">計算不可</strong></div>
+</div>
+</section>
+
+
+<details class="card martial-details">
+<summary>武魂</summary>
+<section class="card preview-card">
+<h2>⑤ レベル別ステータス一覧</h2>
+<p class="hint">Lvごとの各ステータスを確認できます。表は左右にスクロールできます。</p>
+<div class="table-note">Lv1〜100の全データを掲載しています。表は左右にスクロールできます。</div>
+<div class="table-wrap"><table class="level-table"><thead><tr><th>Lv</th><th>体力乗算</th><th>体力回復加算</th><th>防御乗算</th><th>対ボスダメ軽減</th><th>攻撃乗算</th><th>治癒率</th><th>会心抵抗</th><th>仲間会心率</th><th>仲間会心ダメージ</th><th>会心ダメ加算</th><th>技能会心ダメージ</th><th>反撃ダメ</th><th>仲間ダメ</th><th>連撃ダメ</th><th>対ボスダメージ</th><th>通常ダメ</th><th>技能ダメ</th></tr></thead><tbody><tr><td>1</td><td>20.3%</td><td>15.05%</td><td>20.3%</td><td>3.55%</td><td>20.3%</td><td>10.00%</td><td>168.8%</td><td>10%</td><td>120.4%</td><td>168.8%</td><td>20.05%</td><td>337.5%</td><td>45.15%</td><td>337.5%</td><td>30.10%</td><td>135.0%</td><td>45.15%</td></tr>
+<tr><td>2</td><td>22.1%</td><td>16.40%</td><td>22.1%</td><td>3.85%</td><td>22.1%</td><td>10.55%</td><td>184.1%</td><td>10%</td><td>131.0%</td><td>184.1%</td><td>21.85%</td><td>368.2%</td><td>49.15%</td><td>368.2%</td><td>32.75%</td><td>147.3%</td><td>49.15%</td></tr>
+<tr><td>3</td><td>23.9%</td><td>17.75%</td><td>23.9%</td><td>4.15%</td><td>23.9%</td><td>11.05%</td><td>199.4%</td><td>10%</td><td>141.8%</td><td>199.4%</td><td>23.65%</td><td>398.9%</td><td>53.15%</td><td>398.9%</td><td>35.45%</td><td>159.5%</td><td>53.15%</td></tr>
+<tr><td>4</td><td>25.8%</td><td>19.15%</td><td>25.8%</td><td>4.50%</td><td>25.8%</td><td>11.55%</td><td>214.8%</td><td>10%</td><td>153.0%</td><td>214.8%</td><td>25.50%</td><td>429.5%</td><td>57.35%</td><td>429.5%</td><td>38.25%</td><td>171.8%</td><td>57.35%</td></tr>
+<tr><td>5</td><td>27.6%</td><td>20.45%</td><td>27.6%</td><td>4.80%</td><td>27.6%</td><td>12.05%</td><td>230.1%</td><td>10%</td><td>163.6%</td><td>230.1%</td><td>27.30%</td><td>460.2%</td><td>61.35%</td><td>460.2%</td><td>40.90%</td><td>184.1%</td><td>61.35%</td></tr>
+<tr><td>6</td><td>29.5%</td><td>21.90%</td><td>29.5%</td><td>5.10%</td><td>29.5%</td><td>12.55%</td><td>245.5%</td><td>10%</td><td>175.0%</td><td>245.5%</td><td>29.15%</td><td>490.9%</td><td>65.60%</td><td>490.9%</td><td>43.75%</td><td>196.4%</td><td>65.60%</td></tr>
+<tr><td>7</td><td>31.3%</td><td>23.20%</td><td>31.3%</td><td>5.45%</td><td>31.3%</td><td>13.05%</td><td>260.8%</td><td>10%</td><td>185.6%</td><td>260.8%</td><td>30.95%</td><td>521.6%</td><td>69.60%</td><td>521.6%</td><td>46.40%</td><td>208.6%</td><td>69.60%</td></tr>
+<tr><td>8</td><td>33.1%</td><td>24.55%</td><td>33.1%</td><td>5.75%</td><td>33.1%</td><td>13.55%</td><td>276.1%</td><td>10%</td><td>196.2%</td><td>276.1%</td><td>32.70%</td><td>552.3%</td><td>73.60%</td><td>552.3%</td><td>49.05%</td><td>220.9%</td><td>73.60%</td></tr>
+<tr><td>9</td><td>35.0%</td><td>25.95%</td><td>35.0%</td><td>6.05%</td><td>35.0%</td><td>14.05%</td><td>291.5%</td><td>10%</td><td>207.6%</td><td>291.5%</td><td>34.60%</td><td>583.0%</td><td>77.80%</td><td>583.0%</td><td>51.90%</td><td>233.2%</td><td>77.80%</td></tr>
+<tr><td>10</td><td>36.8%</td><td>27.30%</td><td>36.8%</td><td>6.40%</td><td>36.8%</td><td>14.55%</td><td>306.8%</td><td>10%</td><td>218.2%</td><td>306.8%</td><td>36.35%</td><td>613.6%</td><td>81.80%</td><td>613.6%</td><td>54.55%</td><td>245.5%</td><td>81.80%</td></tr>
+<tr><td>11</td><td>38.7%</td><td>28.70%</td><td>38.7%</td><td>6.70%</td><td>38.7%</td><td>15.10%</td><td>322.2%</td><td>10%</td><td>229.4%</td><td>322.2%</td><td>38.25%</td><td>644.3%</td><td>86.00%</td><td>644.3%</td><td>57.35%</td><td>257.7%</td><td>86.00%</td></tr>
+<tr><td>12</td><td>40.5%</td><td>30.00%</td><td>40.5%</td><td>7.00%</td><td>40.5%</td><td>15.60%</td><td>337.5%</td><td>10%</td><td>240.0%</td><td>337.5%</td><td>40.00%</td><td>675.0%</td><td>90.00%</td><td>675.0%</td><td>60.00%</td><td>270.0%</td><td>90.00%</td></tr>
+<tr><td>13</td><td>42.3%</td><td>31.35%</td><td>42.3%</td><td>7.35%</td><td>42.3%</td><td>16.10%</td><td>352.8%</td><td>10%</td><td>250.8%</td><td>352.8%</td><td>41.80%</td><td>705.7%</td><td>94.00%</td><td>705.7%</td><td>62.70%</td><td>282.3%</td><td>94.00%</td></tr>
+<tr><td>14</td><td>44.2%</td><td>32.75%</td><td>44.2%</td><td>7.65%</td><td>44.2%</td><td>16.60%</td><td>368.2%</td><td>10%</td><td>262.0%</td><td>368.2%</td><td>43.70%</td><td>736.4%</td><td>98.25%</td><td>736.4%</td><td>65.50%</td><td>294.5%</td><td>98.25%</td></tr>
+<tr><td>15</td><td>46.0%</td><td>34.10%</td><td>46.0%</td><td>8.00%</td><td>46.0%</td><td>17.10%</td><td>383.5%</td><td>10%</td><td>272.6%</td><td>383.5%</td><td>45.45%</td><td>767.0%</td><td>102.25%</td><td>767.0%</td><td>68.15%</td><td>306.8%</td><td>102.25%</td></tr>
+<tr><td>16</td><td>47.9%</td><td>35.50%</td><td>47.9%</td><td>8.30%</td><td>47.9%</td><td>17.60%</td><td>398.9%</td><td>10%</td><td>284.0%</td><td>398.9%</td><td>47.35%</td><td>797.7%</td><td>106.45%</td><td>797.7%</td><td>71.00%</td><td>319.1%</td><td>106.45%</td></tr>
+<tr><td>17</td><td>49.7%</td><td>36.85%</td><td>49.7%</td><td>8.60%</td><td>49.7%</td><td>18.10%</td><td>414.2%</td><td>10%</td><td>294.6%</td><td>414.2%</td><td>49.10%</td><td>828.4%</td><td>110.45%</td><td>828.4%</td><td>73.65%</td><td>331.4%</td><td>110.45%</td></tr>
+<tr><td>18</td><td>51.5%</td><td>38.15%</td><td>51.5%</td><td>8.95%</td><td>51.5%</td><td>18.60%</td><td>429.5%</td><td>10%</td><td>305.2%</td><td>429.5%</td><td>50.90%</td><td>859.1%</td><td>114.45%</td><td>859.1%</td><td>76.30%</td><td>343.6%</td><td>114.45%</td></tr>
+<tr><td>19</td><td>53.4%</td><td>39.60%</td><td>53.4%</td><td>9.25%</td><td>53.4%</td><td>19.10%</td><td>444.9%</td><td>10%</td><td>316.6%</td><td>444.9%</td><td>52.75%</td><td>889.8%</td><td>118.70%</td><td>889.8%</td><td>79.15%</td><td>355.9%</td><td>118.70%</td></tr>
+<tr><td>20</td><td>55.2%</td><td>40.90%</td><td>55.2%</td><td>9.55%</td><td>55.2%</td><td>19.60%</td><td>460.2%</td><td>10%</td><td>327.2%</td><td>460.2%</td><td>54.55%</td><td>920.5%</td><td>122.70%</td><td>920.5%</td><td>81.80%</td><td>368.2%</td><td>122.70%</td></tr>
+<tr><td>21</td><td>57.1%</td><td>42.30%</td><td>57.1%</td><td>9.90%</td><td>57.1%</td><td>20.15%</td><td>475.6%</td><td>10%</td><td>338.4%</td><td>475.6%</td><td>56.40%</td><td>951.1%</td><td>126.90%</td><td>951.1%</td><td>84.60%</td><td>380.5%</td><td>126.90%</td></tr>
+<tr><td>22</td><td>58.9%</td><td>43.65%</td><td>58.9%</td><td>10.20%</td><td>58.9%</td><td>20.65%</td><td>490.9%</td><td>10%</td><td>349.2%</td><td>490.9%</td><td>58.20%</td><td>981.8%</td><td>130.90%</td><td>981.8%</td><td>87.30%</td><td>392.7%</td><td>130.90%</td></tr>
+<tr><td>23</td><td>60.8%</td><td>45.05%</td><td>60.8%</td><td>10.55%</td><td>60.8%</td><td>21.15%</td><td>506.2%</td><td>10%</td><td>360.4%</td><td>506.2%</td><td>60.05%</td><td>1012.5%</td><td>135.15%</td><td>1012.5%</td><td>90.10%</td><td>405.0%</td><td>135.15%</td></tr>
+<tr><td>24</td><td>62.6%</td><td>46.40%</td><td>62.6%</td><td>10.85%</td><td>62.6%</td><td>21.65%</td><td>521.6%</td><td>10%</td><td>371.0%</td><td>521.6%</td><td>61.85%</td><td>1043.2%</td><td>139.15%</td><td>1043.2%</td><td>92.75%</td><td>417.3%</td><td>139.15%</td></tr>
+<tr><td>25</td><td>64.4%</td><td>47.75%</td><td>64.4%</td><td>11.15%</td><td>64.4%</td><td>22.15%</td><td>536.9%</td><td>10%</td><td>381.8%</td><td>536.9%</td><td>63.65%</td><td>1073.9%</td><td>143.15%</td><td>1073.9%</td><td>95.45%</td><td>429.5%</td><td>143.15%</td></tr>
+<tr><td>26</td><td>66.3%</td><td>49.15%</td><td>66.3%</td><td>11.50%</td><td>66.3%</td><td>22.65%</td><td>552.3%</td><td>10%</td><td>393.0%</td><td>552.3%</td><td>65.50%</td><td>1104.5%</td><td>147.35%</td><td>1104.5%</td><td>98.25%</td><td>441.8%</td><td>147.35%</td></tr>
+<tr><td>27</td><td>68.1%</td><td>50.45%</td><td>68.1%</td><td>11.80%</td><td>68.1%</td><td>23.15%</td><td>567.6%</td><td>10%</td><td>403.6%</td><td>567.6%</td><td>67.30%</td><td>1135.2%</td><td>151.35%</td><td>1135.2%</td><td>100.90%</td><td>454.1%</td><td>151.35%</td></tr>
+<tr><td>28</td><td>70.0%</td><td>51.90%</td><td>70.0%</td><td>12.10%</td><td>70.0%</td><td>23.65%</td><td>583.0%</td><td>10%</td><td>415.0%</td><td>583.0%</td><td>69.15%</td><td>1165.9%</td><td>155.60%</td><td>1165.9%</td><td>103.75%</td><td>466.4%</td><td>155.60%</td></tr>
+<tr><td>29</td><td>71.8%</td><td>53.20%</td><td>71.8%</td><td>12.45%</td><td>71.8%</td><td>24.15%</td><td>598.3%</td><td>10%</td><td>425.6%</td><td>598.3%</td><td>70.95%</td><td>1196.6%</td><td>159.60%</td><td>1196.6%</td><td>106.40%</td><td>478.6%</td><td>159.60%</td></tr>
+<tr><td>30</td><td>73.6%</td><td>54.55%</td><td>73.6%</td><td>12.75%</td><td>73.6%</td><td>24.65%</td><td>613.6%</td><td>10%</td><td>436.2%</td><td>613.6%</td><td>72.70%</td><td>1227.3%</td><td>163.60%</td><td>1227.3%</td><td>109.05%</td><td>490.9%</td><td>163.60%</td></tr>
+<tr><td>31</td><td>75.5%</td><td>55.95%</td><td>75.5%</td><td>13.05%</td><td>75.5%</td><td>25.20%</td><td>629.0%</td><td>10%</td><td>447.6%</td><td>629.0%</td><td>74.60%</td><td>1258.0%</td><td>167.80%</td><td>1258.0%</td><td>111.90%</td><td>503.2%</td><td>167.80%</td></tr>
+<tr><td>32</td><td>77.3%</td><td>57.30%</td><td>77.3%</td><td>13.40%</td><td>77.3%</td><td>25.70%</td><td>644.3%</td><td>10%</td><td>458.2%</td><td>644.3%</td><td>76.35%</td><td>1288.6%</td><td>171.80%</td><td>1288.6%</td><td>114.55%</td><td>515.5%</td><td>171.80%</td></tr>
+<tr><td>33</td><td>79.2%</td><td>58.70%</td><td>79.2%</td><td>13.70%</td><td>79.2%</td><td>26.20%</td><td>659.7%</td><td>10%</td><td>469.4%</td><td>659.7%</td><td>78.25%</td><td>1319.3%</td><td>176.00%</td><td>1319.3%</td><td>117.35%</td><td>527.7%</td><td>176.00%</td></tr>
+<tr><td>34</td><td>81.0%</td><td>60.00%</td><td>81.0%</td><td>14.00%</td><td>81.0%</td><td>26.70%</td><td>675.0%</td><td>10%</td><td>480.0%</td><td>675.0%</td><td>80.00%</td><td>1350.0%</td><td>180.00%</td><td>1350.0%</td><td>120.00%</td><td>540.0%</td><td>180.00%</td></tr>
+<tr><td>35</td><td>82.8%</td><td>61.35%</td><td>82.8%</td><td>14.35%</td><td>82.8%</td><td>27.20%</td><td>690.3%</td><td>10%</td><td>490.8%</td><td>690.3%</td><td>81.80%</td><td>1380.7%</td><td>184.00%</td><td>1380.7%</td><td>122.70%</td><td>552.3%</td><td>184.00%</td></tr>
+<tr><td>36</td><td>84.7%</td><td>62.75%</td><td>84.7%</td><td>14.65%</td><td>84.7%</td><td>27.70%</td><td>705.7%</td><td>10%</td><td>502.0%</td><td>705.7%</td><td>83.70%</td><td>1411.4%</td><td>188.25%</td><td>1411.4%</td><td>125.50%</td><td>564.5%</td><td>188.25%</td></tr>
+<tr><td>37</td><td>86.5%</td><td>64.10%</td><td>86.5%</td><td>15.00%</td><td>86.5%</td><td>28.20%</td><td>721.0%</td><td>10%</td><td>512.6%</td><td>721.0%</td><td>85.45%</td><td>1442.0%</td><td>192.25%</td><td>1442.0%</td><td>128.15%</td><td>576.8%</td><td>192.25%</td></tr>
+<tr><td>38</td><td>88.4%</td><td>65.50%</td><td>88.4%</td><td>15.30%</td><td>88.4%</td><td>28.70%</td><td>736.4%</td><td>10%</td><td>524.0%</td><td>736.4%</td><td>87.35%</td><td>1472.7%</td><td>196.45%</td><td>1472.7%</td><td>131.00%</td><td>589.1%</td><td>196.45%</td></tr>
+<tr><td>39</td><td>90.2%</td><td>66.85%</td><td>90.2%</td><td>15.60%</td><td>90.2%</td><td>29.20%</td><td>751.7%</td><td>10%</td><td>534.6%</td><td>751.7%</td><td>89.10%</td><td>1503.4%</td><td>200.45%</td><td>1503.4%</td><td>133.65%</td><td>601.4%</td><td>200.45%</td></tr>
+<tr><td>40</td><td>92.0%</td><td>68.15%</td><td>92.0%</td><td>15.95%</td><td>92.0%</td><td>29.70%</td><td>767.0%</td><td>10%</td><td>545.2%</td><td>767.0%</td><td>90.90%</td><td>1534.1%</td><td>204.45%</td><td>1534.1%</td><td>136.30%</td><td>613.6%</td><td>204.45%</td></tr>
+<tr><td>41</td><td>93.9%</td><td>69.60%</td><td>93.9%</td><td>16.25%</td><td>93.9%</td><td>30.25%</td><td>782.4%</td><td>10%</td><td>556.6%</td><td>782.4%</td><td>92.75%</td><td>1564.8%</td><td>208.70%</td><td>1564.8%</td><td>139.15%</td><td>625.9%</td><td>208.70%</td></tr>
+<tr><td>42</td><td>95.7%</td><td>70.90%</td><td>95.7%</td><td>16.55%</td><td>95.7%</td><td>30.75%</td><td>797.7%</td><td>10%</td><td>567.2%</td><td>797.7%</td><td>94.55%</td><td>1595.5%</td><td>212.70%</td><td>1595.5%</td><td>141.80%</td><td>638.2%</td><td>212.70%</td></tr>
+<tr><td>43</td><td>97.6%</td><td>72.30%</td><td>97.6%</td><td>16.90%</td><td>97.6%</td><td>31.25%</td><td>813.1%</td><td>10%</td><td>578.4%</td><td>813.1%</td><td>96.40%</td><td>1626.1%</td><td>216.90%</td><td>1626.1%</td><td>144.60%</td><td>650.5%</td><td>216.90%</td></tr>
+<tr><td>44</td><td>99.4%</td><td>73.65%</td><td>99.4%</td><td>17.20%</td><td>99.4%</td><td>31.75%</td><td>828.4%</td><td>10%</td><td>589.2%</td><td>828.4%</td><td>98.20%</td><td>1656.8%</td><td>220.90%</td><td>1656.8%</td><td>147.30%</td><td>662.7%</td><td>220.90%</td></tr>
+<tr><td>45</td><td>101.3%</td><td>75.05%</td><td>101.3%</td><td>17.55%</td><td>101.3%</td><td>32.25%</td><td>843.7%</td><td>10%</td><td>600.4%</td><td>843.7%</td><td>100.05%</td><td>1687.5%</td><td>225.15%</td><td>1687.5%</td><td>150.10%</td><td>675.0%</td><td>225.15%</td></tr>
+<tr><td>46</td><td>103.1%</td><td>76.40%</td><td>103.1%</td><td>17.85%</td><td>103.1%</td><td>32.75%</td><td>859.1%</td><td>10%</td><td>611.0%</td><td>859.1%</td><td>101.85%</td><td>1718.2%</td><td>229.15%</td><td>1718.2%</td><td>152.75%</td><td>687.3%</td><td>229.15%</td></tr>
+<tr><td>47</td><td>104.9%</td><td>77.75%</td><td>104.9%</td><td>18.15%</td><td>104.9%</td><td>33.25%</td><td>874.4%</td><td>10%</td><td>621.8%</td><td>874.4%</td><td>103.65%</td><td>1748.9%</td><td>233.15%</td><td>1748.9%</td><td>155.45%</td><td>699.5%</td><td>233.15%</td></tr>
+<tr><td>48</td><td>106.8%</td><td>79.15%</td><td>106.8%</td><td>18.50%</td><td>106.8%</td><td>33.75%</td><td>889.8%</td><td>10%</td><td>633.0%</td><td>889.8%</td><td>105.50%</td><td>1779.5%</td><td>237.35%</td><td>1779.5%</td><td>158.25%</td><td>711.8%</td><td>237.35%</td></tr>
+<tr><td>49</td><td>108.6%</td><td>80.45%</td><td>108.6%</td><td>18.80%</td><td>108.6%</td><td>34.25%</td><td>905.1%</td><td>10%</td><td>643.6%</td><td>905.1%</td><td>107.30%</td><td>1810.2%</td><td>241.35%</td><td>1810.2%</td><td>160.90%</td><td>724.1%</td><td>241.35%</td></tr>
+<tr><td>50</td><td>110.5%</td><td>81.90%</td><td>110.5%</td><td>19.10%</td><td>110.5%</td><td>34.75%</td><td>920.5%</td><td>10%</td><td>655.0%</td><td>920.5%</td><td>109.15%</td><td>1840.9%</td><td>245.60%</td><td>1840.9%</td><td>163.75%</td><td>736.4%</td><td>245.60%</td></tr>
+<tr><td>51</td><td>112.3%</td><td>83.20%</td><td>112.3%</td><td>19.45%</td><td>112.3%</td><td>35.30%</td><td>935.8%</td><td>10%</td><td>665.6%</td><td>935.8%</td><td>110.95%</td><td>1871.6%</td><td>249.60%</td><td>1871.6%</td><td>166.40%</td><td>748.6%</td><td>249.60%</td></tr>
+<tr><td>52</td><td>114.1%</td><td>84.55%</td><td>114.1%</td><td>19.75%</td><td>114.1%</td><td>35.80%</td><td>951.1%</td><td>10%</td><td>676.2%</td><td>951.1%</td><td>112.70%</td><td>1902.3%</td><td>253.60%</td><td>1902.3%</td><td>169.05%</td><td>760.9%</td><td>253.60%</td></tr>
+<tr><td>53</td><td>116.0%</td><td>85.95%</td><td>116.0%</td><td>20.05%</td><td>116.0%</td><td>36.30%</td><td>966.5%</td><td>10%</td><td>687.6%</td><td>966.5%</td><td>114.60%</td><td>1933.0%</td><td>257.80%</td><td>1933.0%</td><td>171.90%</td><td>773.2%</td><td>257.80%</td></tr>
+<tr><td>54</td><td>117.8%</td><td>87.30%</td><td>117.8%</td><td>20.40%</td><td>117.8%</td><td>36.80%</td><td>981.8%</td><td>10%</td><td>698.2%</td><td>981.8%</td><td>116.35%</td><td>1963.6%</td><td>261.80%</td><td>1963.6%</td><td>174.55%</td><td>785.5%</td><td>261.80%</td></tr>
+<tr><td>55</td><td>119.7%</td><td>88.70%</td><td>119.7%</td><td>20.70%</td><td>119.7%</td><td>37.30%</td><td>997.2%</td><td>10%</td><td>709.4%</td><td>997.2%</td><td>118.25%</td><td>1994.3%</td><td>266.00%</td><td>1994.3%</td><td>177.35%</td><td>797.7%</td><td>266.00%</td></tr>
+<tr><td>56</td><td>121.5%</td><td>90.00%</td><td>121.5%</td><td>21.00%</td><td>121.5%</td><td>37.80%</td><td>1012.5%</td><td>10%</td><td>720.0%</td><td>1012.5%</td><td>120.00%</td><td>2025.0%</td><td>270.00%</td><td>2025.0%</td><td>180.00%</td><td>810.0%</td><td>270.00%</td></tr>
+<tr><td>57</td><td>123.3%</td><td>91.35%</td><td>123.3%</td><td>21.35%</td><td>123.3%</td><td>38.30%</td><td>1027.8%</td><td>10%</td><td>730.8%</td><td>1027.8%</td><td>121.80%</td><td>2055.7%</td><td>274.00%</td><td>2055.7%</td><td>182.70%</td><td>822.3%</td><td>274.00%</td></tr>
+<tr><td>58</td><td>125.2%</td><td>92.75%</td><td>125.2%</td><td>21.65%</td><td>125.2%</td><td>38.80%</td><td>1043.2%</td><td>10%</td><td>742.0%</td><td>1043.2%</td><td>123.70%</td><td>2086.4%</td><td>278.25%</td><td>2086.4%</td><td>185.50%</td><td>834.5%</td><td>278.25%</td></tr>
+<tr><td>59</td><td>127.0%</td><td>94.10%</td><td>127.0%</td><td>22.00%</td><td>127.0%</td><td>39.30%</td><td>1058.5%</td><td>10%</td><td>752.6%</td><td>1058.5%</td><td>125.45%</td><td>2117.0%</td><td>282.25%</td><td>2117.0%</td><td>188.15%</td><td>846.8%</td><td>282.25%</td></tr>
+<tr><td>60</td><td>128.9%</td><td>95.50%</td><td>128.9%</td><td>22.30%</td><td>128.9%</td><td>39.80%</td><td>1073.9%</td><td>10%</td><td>764.0%</td><td>1073.9%</td><td>127.35%</td><td>2147.7%</td><td>286.45%</td><td>2147.7%</td><td>191.00%</td><td>859.1%</td><td>286.45%</td></tr>
+<tr><td>61</td><td>130.7%</td><td>96.85%</td><td>130.7%</td><td>22.60%</td><td>130.7%</td><td>40.35%</td><td>1089.2%</td><td>10%</td><td>774.6%</td><td>1089.2%</td><td>129.10%</td><td>2178.4%</td><td>290.45%</td><td>2178.4%</td><td>193.65%</td><td>871.4%</td><td>290.45%</td></tr>
+<tr><td>62</td><td>132.5%</td><td>98.15%</td><td>132.5%</td><td>22.95%</td><td>132.5%</td><td>40.85%</td><td>1104.5%</td><td>10%</td><td>785.2%</td><td>1104.5%</td><td>130.90%</td><td>2209.1%</td><td>294.45%</td><td>2209.1%</td><td>196.30%</td><td>883.6%</td><td>294.45%</td></tr>
+<tr><td>63</td><td>134.4%</td><td>99.60%</td><td>134.4%</td><td>23.25%</td><td>134.4%</td><td>41.35%</td><td>1119.9%</td><td>10%</td><td>796.6%</td><td>1119.9%</td><td>132.75%</td><td>2239.8%</td><td>298.70%</td><td>2239.8%</td><td>199.15%</td><td>895.9%</td><td>298.70%</td></tr>
+<tr><td>64</td><td>136.2%</td><td>100.90%</td><td>136.2%</td><td>23.55%</td><td>136.2%</td><td>41.85%</td><td>1135.2%</td><td>10%</td><td>807.2%</td><td>1135.2%</td><td>134.55%</td><td>2270.5%</td><td>302.70%</td><td>2270.5%</td><td>201.80%</td><td>908.2%</td><td>302.70%</td></tr>
+<tr><td>65</td><td>138.1%</td><td>102.30%</td><td>138.1%</td><td>23.90%</td><td>138.1%</td><td>42.35%</td><td>1150.6%</td><td>10%</td><td>818.4%</td><td>1150.6%</td><td>136.40%</td><td>2301.1%</td><td>306.90%</td><td>2301.1%</td><td>204.60%</td><td>920.5%</td><td>306.90%</td></tr>
+<tr><td>66</td><td>139.9%</td><td>103.65%</td><td>139.9%</td><td>24.20%</td><td>139.9%</td><td>42.85%</td><td>1165.9%</td><td>10%</td><td>829.2%</td><td>1165.9%</td><td>138.20%</td><td>2331.8%</td><td>310.90%</td><td>2331.8%</td><td>207.30%</td><td>932.7%</td><td>310.90%</td></tr>
+<tr><td>67</td><td>141.7%</td><td>105.00%</td><td>141.7%</td><td>24.50%</td><td>141.7%</td><td>43.35%</td><td>1181.3%</td><td>10%</td><td>839.8%</td><td>1181.3%</td><td>140.05%</td><td>2362.5%</td><td>314.90%</td><td>2362.5%</td><td>209.95%</td><td>945.0%</td><td>314.90%</td></tr>
+<tr><td>68</td><td>143.6%</td><td>106.40%</td><td>143.6%</td><td>24.85%</td><td>143.6%</td><td>43.85%</td><td>1196.6%</td><td>10%</td><td>851.0%</td><td>1196.6%</td><td>141.85%</td><td>2393.2%</td><td>319.15%</td><td>2393.2%</td><td>212.75%</td><td>957.3%</td><td>319.15%</td></tr>
+<tr><td>69</td><td>145.4%</td><td>107.75%</td><td>145.4%</td><td>25.15%</td><td>145.4%</td><td>44.35%</td><td>1211.9%</td><td>10%</td><td>861.8%</td><td>1211.9%</td><td>143.65%</td><td>2423.9%</td><td>323.15%</td><td>2423.9%</td><td>215.45%</td><td>969.5%</td><td>323.15%</td></tr>
+<tr><td>70</td><td>147.3%</td><td>109.15%</td><td>147.3%</td><td>25.50%</td><td>147.3%</td><td>44.85%</td><td>1227.3%</td><td>10%</td><td>873.0%</td><td>1227.3%</td><td>145.50%</td><td>2454.5%</td><td>327.35%</td><td>2454.5%</td><td>218.25%</td><td>981.8%</td><td>327.35%</td></tr>
+<tr><td>71</td><td>149.1%</td><td>110.45%</td><td>149.1%</td><td>25.80%</td><td>149.1%</td><td>45.40%</td><td>1242.6%</td><td>10%</td><td>883.6%</td><td>1242.6%</td><td>147.30%</td><td>2485.2%</td><td>331.35%</td><td>2485.2%</td><td>220.90%</td><td>994.1%</td><td>331.35%</td></tr>
+<tr><td>72</td><td>151.0%</td><td>111.90%</td><td>151.0%</td><td>26.10%</td><td>151.0%</td><td>45.90%</td><td>1258.0%</td><td>10%</td><td>895.0%</td><td>1258.0%</td><td>149.15%</td><td>2515.9%</td><td>335.60%</td><td>2515.9%</td><td>223.75%</td><td>1006.4%</td><td>335.60%</td></tr>
+<tr><td>73</td><td>152.8%</td><td>113.20%</td><td>152.8%</td><td>26.45%</td><td>152.8%</td><td>46.40%</td><td>1273.3%</td><td>10%</td><td>905.6%</td><td>1273.3%</td><td>150.95%</td><td>2546.6%</td><td>339.60%</td><td>2546.6%</td><td>226.40%</td><td>1018.6%</td><td>339.60%</td></tr>
+<tr><td>74</td><td>154.6%</td><td>114.55%</td><td>154.6%</td><td>26.75%</td><td>154.6%</td><td>46.90%</td><td>1288.6%</td><td>10%</td><td>916.2%</td><td>1288.6%</td><td>152.70%</td><td>2577.3%</td><td>343.60%</td><td>2577.3%</td><td>229.05%</td><td>1030.9%</td><td>343.60%</td></tr>
+<tr><td>75</td><td>156.5%</td><td>115.95%</td><td>156.5%</td><td>27.05%</td><td>156.5%</td><td>47.40%</td><td>1304.0%</td><td>10%</td><td>927.6%</td><td>1304.0%</td><td>154.60%</td><td>2608.0%</td><td>347.80%</td><td>2608.0%</td><td>231.90%</td><td>1043.2%</td><td>347.80%</td></tr>
+<tr><td>76</td><td>158.3%</td><td>117.30%</td><td>158.3%</td><td>27.40%</td><td>158.3%</td><td>47.90%</td><td>1319.3%</td><td>10%</td><td>938.2%</td><td>1319.3%</td><td>156.35%</td><td>2638.6%</td><td>351.80%</td><td>2638.6%</td><td>234.55%</td><td>1055.5%</td><td>351.80%</td></tr>
+<tr><td>77</td><td>160.2%</td><td>118.70%</td><td>160.2%</td><td>27.70%</td><td>160.2%</td><td>48.40%</td><td>1334.7%</td><td>10%</td><td>949.4%</td><td>1334.7%</td><td>158.25%</td><td>2669.3%</td><td>356.00%</td><td>2669.3%</td><td>237.35%</td><td>1067.7%</td><td>356.00%</td></tr>
+<tr><td>78</td><td>162.0%</td><td>120.00%</td><td>162.0%</td><td>28.00%</td><td>162.0%</td><td>48.90%</td><td>1350.0%</td><td>10%</td><td>960.0%</td><td>1350.0%</td><td>160.00%</td><td>2700.0%</td><td>360.00%</td><td>2700.0%</td><td>240.00%</td><td>1080.0%</td><td>360.00%</td></tr>
+<tr><td>79</td><td>163.8%</td><td>121.35%</td><td>163.8%</td><td>28.35%</td><td>163.8%</td><td>49.40%</td><td>1365.3%</td><td>10%</td><td>970.8%</td><td>1365.3%</td><td>161.80%</td><td>2730.7%</td><td>364.00%</td><td>2730.7%</td><td>242.70%</td><td>1092.3%</td><td>364.00%</td></tr>
+<tr><td>80</td><td>165.7%</td><td>122.75%</td><td>165.7%</td><td>28.65%</td><td>165.7%</td><td>49.90%</td><td>1380.7%</td><td>10%</td><td>982.0%</td><td>1380.7%</td><td>163.70%</td><td>2761.4%</td><td>368.25%</td><td>2761.4%</td><td>245.50%</td><td>1104.5%</td><td>368.25%</td></tr>
+<tr><td>81</td><td>167.5%</td><td>124.10%</td><td>167.5%</td><td>29.00%</td><td>167.5%</td><td>50.45%</td><td>1396.0%</td><td>10%</td><td>992.6%</td><td>1396.0%</td><td>165.45%</td><td>2792.0%</td><td>372.25%</td><td>2792.0%</td><td>248.15%</td><td>1116.8%</td><td>372.25%</td></tr>
+<tr><td>82</td><td>169.4%</td><td>125.50%</td><td>169.4%</td><td>29.30%</td><td>169.4%</td><td>50.95%</td><td>1411.4%</td><td>10%</td><td>1004.0%</td><td>1411.4%</td><td>167.35%</td><td>2822.7%</td><td>376.45%</td><td>2822.7%</td><td>251.00%</td><td>1129.1%</td><td>376.45%</td></tr>
+<tr><td>83</td><td>171.2%</td><td>126.85%</td><td>171.2%</td><td>29.60%</td><td>171.2%</td><td>51.45%</td><td>1426.7%</td><td>10%</td><td>1014.6%</td><td>1426.7%</td><td>169.10%</td><td>2853.4%</td><td>380.45%</td><td>2853.4%</td><td>253.65%</td><td>1141.4%</td><td>380.45%</td></tr>
+<tr><td>84</td><td>173.0%</td><td>128.15%</td><td>173.0%</td><td>29.95%</td><td>173.0%</td><td>51.95%</td><td>1442.0%</td><td>10%</td><td>1025.2%</td><td>1442.0%</td><td>170.90%</td><td>2884.1%</td><td>384.45%</td><td>2884.1%</td><td>256.30%</td><td>1153.6%</td><td>384.45%</td></tr>
+<tr><td>85</td><td>174.9%</td><td>129.60%</td><td>174.9%</td><td>30.25%</td><td>174.9%</td><td>52.45%</td><td>1457.4%</td><td>10%</td><td>1036.6%</td><td>1457.4%</td><td>172.75%</td><td>2914.8%</td><td>388.70%</td><td>2914.8%</td><td>259.15%</td><td>1165.9%</td><td>388.70%</td></tr>
+<tr><td>86</td><td>176.7%</td><td>130.90%</td><td>176.7%</td><td>30.55%</td><td>176.7%</td><td>52.95%</td><td>1472.7%</td><td>10%</td><td>1047.2%</td><td>1472.7%</td><td>174.55%</td><td>2945.5%</td><td>392.70%</td><td>2945.5%</td><td>261.80%</td><td>1178.2%</td><td>392.70%</td></tr>
+<tr><td>87</td><td>178.6%</td><td>132.30%</td><td>178.6%</td><td>30.90%</td><td>178.6%</td><td>53.45%</td><td>1488.1%</td><td>10%</td><td>1058.4%</td><td>1488.1%</td><td>176.40%</td><td>2976.1%</td><td>396.90%</td><td>2976.1%</td><td>264.60%</td><td>1190.5%</td><td>396.90%</td></tr>
+<tr><td>88</td><td>180.4%</td><td>133.65%</td><td>180.4%</td><td>31.20%</td><td>180.4%</td><td>53.95%</td><td>1503.4%</td><td>10%</td><td>1069.2%</td><td>1503.4%</td><td>178.20%</td><td>3006.8%</td><td>400.90%</td><td>3006.8%</td><td>267.30%</td><td>1202.7%</td><td>400.90%</td></tr>
+<tr><td>89</td><td>182.2%</td><td>135.05%</td><td>182.2%</td><td>31.50%</td><td>182.2%</td><td>54.45%</td><td>1518.8%</td><td>10%</td><td>1079.8%</td><td>1518.8%</td><td>180.00%</td><td>3037.5%</td><td>404.90%</td><td>3037.5%</td><td>269.95%</td><td>1215.0%</td><td>404.90%</td></tr>
+<tr><td>90</td><td>184.1%</td><td>136.40%</td><td>184.1%</td><td>31.85%</td><td>184.1%</td><td>54.95%</td><td>1534.1%</td><td>10%</td><td>1091.0%</td><td>1534.1%</td><td>181.85%</td><td>3068.2%</td><td>409.15%</td><td>3068.2%</td><td>272.75%</td><td>1227.3%</td><td>409.15%</td></tr>
+<tr><td>91</td><td>185.9%</td><td>137.75%</td><td>185.9%</td><td>32.15%</td><td>185.9%</td><td>55.50%</td><td>1549.4%</td><td>10%</td><td>1101.8%</td><td>1549.4%</td><td>183.65%</td><td>3098.9%</td><td>413.15%</td><td>3098.9%</td><td>275.45%</td><td>1239.5%</td><td>413.15%</td></tr>
+<tr><td>92</td><td>187.8%</td><td>139.15%</td><td>187.8%</td><td>32.50%</td><td>187.8%</td><td>56.00%</td><td>1564.8%</td><td>10%</td><td>1113.0%</td><td>1564.8%</td><td>185.50%</td><td>3129.5%</td><td>417.35%</td><td>3129.5%</td><td>278.25%</td><td>1251.8%</td><td>417.35%</td></tr>
+<tr><td>93</td><td>189.6%</td><td>140.45%</td><td>189.6%</td><td>32.80%</td><td>189.6%</td><td>56.50%</td><td>1580.1%</td><td>10%</td><td>1123.6%</td><td>1580.1%</td><td>187.30%</td><td>3160.2%</td><td>421.35%</td><td>3160.2%</td><td>280.90%</td><td>1264.1%</td><td>421.35%</td></tr>
+<tr><td>94</td><td>191.5%</td><td>141.90%</td><td>191.5%</td><td>33.10%</td><td>191.5%</td><td>57.00%</td><td>1595.5%</td><td>10%</td><td>1135.0%</td><td>1595.5%</td><td>189.15%</td><td>3190.9%</td><td>425.60%</td><td>3190.9%</td><td>283.75%</td><td>1276.4%</td><td>425.60%</td></tr>
+<tr><td>95</td><td>193.3%</td><td>143.20%</td><td>193.3%</td><td>33.45%</td><td>193.3%</td><td>57.50%</td><td>1610.8%</td><td>10%</td><td>1145.6%</td><td>1610.8%</td><td>190.95%</td><td>3221.6%</td><td>429.60%</td><td>3221.6%</td><td>286.40%</td><td>1288.6%</td><td>429.60%</td></tr>
+<tr><td>96</td><td>195.1%</td><td>144.55%</td><td>195.1%</td><td>33.75%</td><td>195.1%</td><td>58.00%</td><td>1626.1%</td><td>10%</td><td>1156.2%</td><td>1626.1%</td><td>192.70%</td><td>3252.3%</td><td>433.60%</td><td>3252.3%</td><td>289.05%</td><td>1300.9%</td><td>433.60%</td></tr>
+<tr><td>97</td><td>197.0%</td><td>145.95%</td><td>197.0%</td><td>34.05%</td><td>197.0%</td><td>58.50%</td><td>1641.5%</td><td>10%</td><td>1167.6%</td><td>1641.5%</td><td>194.60%</td><td>3283.0%</td><td>437.80%</td><td>3283.0%</td><td>291.90%</td><td>1313.2%</td><td>437.80%</td></tr>
+<tr><td>98</td><td>198.8%</td><td>147.30%</td><td>198.8%</td><td>34.35%</td><td>198.8%</td><td>59.00%</td><td>1656.8%</td><td>10%</td><td>1178.2%</td><td>1656.8%</td><td>196.35%</td><td>3313.6%</td><td>441.80%</td><td>3313.6%</td><td>294.55%</td><td>1325.5%</td><td>441.80%</td></tr>
+<tr><td>99</td><td>200.6%</td><td>148.70%</td><td>200.6%</td><td>34.65%</td><td>200.6%</td><td>59.50%</td><td>1672.1%</td><td>10%</td><td>1189.4%</td><td>1672.1%</td><td>198.25%</td><td>3344.3%</td><td>446.00%</td><td>3344.3%</td><td>297.35%</td><td>1337.7%</td><td>446.00%</td></tr>
+<tr><td>100</td><td>202.5%</td><td>150.00%</td><td>202.5%</td><td>35.00%</td><td>202.5%</td><td>60.00%</td><td>1687.5%</td><td>10%</td><td>1200.0%</td><td>1687.5%</td><td>200.00%</td><td>3375.0%</td><td>450.00%</td><td>3375.0%</td><td>300.00%</td><td>1350.0%</td><td>450.00%</td></tr></tbody></table></div>
+</section>
+<section class="card preview-card">
+<h2>⑥ レベルアップ必要数</h2>
+<p class="hint">次のレベルに上げるために必要な数値です。</p>
+<div class="cost-table-wrap"><table class="cost-table"><thead><tr><th>レベル帯</th><th>1レベルごとの増加</th><th>必要数の例</th></tr></thead><tbody>
+<tr><td>Lv1〜20</td><td>+100</td><td>Lv1→2：500 ／ Lv19→20：2,300</td></tr>
+<tr><td>Lv20〜40</td><td>+200</td><td>Lv20→21：2,400 ／ Lv39→40：6,200</td></tr>
+<tr><td>Lv40〜60</td><td>+400</td><td>Lv40→41：6,400 ／ Lv59→60：14,000</td></tr>
+<tr><td>Lv60〜80</td><td>+600</td><td>Lv60→61：14,400 ／ Lv79→80：25,800</td></tr>
+<tr><td>Lv80〜100</td><td>+800</td><td>Lv80→81：26,400 ／ Lv99→100：41,600</td></tr>
+</tbody></table></div>
+<h3 class="subhead">10レベルごとの累計必要数</h3>
+<div class="cumulative-grid">
+<div class="cumulative-item"><span>Lv10</span><strong>8,100</strong></div><div class="cumulative-item"><span>Lv20</span><strong>26,600</strong></div><div class="cumulative-item"><span>Lv30</span><strong>59,600</strong></div><div class="cumulative-item"><span>Lv40</span><strong>112,600</strong></div><div class="cumulative-item"><span>Lv50</span><strong>194,600</strong></div><div class="cumulative-item"><span>Lv60</span><strong>316,600</strong></div><div class="cumulative-item"><span>Lv70</span><strong>487,600</strong></div><div class="cumulative-item"><span>Lv80</span><strong>718,600</strong></div><div class="cumulative-item"><span>Lv90</span><strong>1,018,600</strong></div><div class="cumulative-item"><span>Lv100</span><strong>1,398,600</strong></div>
+</div>
+<div class="total-box"><small>Lv1からLv100までの累計必要数</small><strong>1,398,600</strong></div>
+</section>
+</details>
+<details class="card statue-details">
+<summary>彫像</summary>
+<section class="statue-content">
+<p class="hint">項目は横一列で表示しています。左右にスクロールできます。</p>
+<div class="soul-stats-wrap"><table class="statue-table"><thead><tr><th>品質</th><th>攻撃乗算</th><th>体力乗算</th><th>防御乗算</th><th>会心ダメ加算</th><th>会心抵抗加算</th><th>ボスダメージ</th><th>技能ダメ</th><th>仲間ダメ</th><th>連撃乗算</th><th>反撃乗算</th></tr></thead><tbody>
+<tr><th>S</th><td>12〜15</td><td>12〜15</td><td>12〜15</td><td>48〜60</td><td>48〜60</td><td>16.8〜21</td><td>36〜45</td><td>36〜45</td><td>48〜60</td><td>48〜60</td></tr>
+<tr><th>SS</th><td>15〜17.5</td><td>15〜17.5</td><td>15〜17.5</td><td>60〜70</td><td>60〜70</td><td>21〜24.5</td><td>45〜52.5</td><td>45〜52.5</td><td>60〜70</td><td>60〜70</td></tr>
+<tr><th>SSS</th><td>17.5〜20</td><td>17.5〜20</td><td>17.5〜20</td><td>70〜80</td><td>70〜80</td><td>24.5〜28</td><td>52.5〜60</td><td>52.5〜60</td><td>70〜80</td><td>70〜80</td></tr>
+<tr><th>SSS＋</th><td>20〜25</td><td>20〜25</td><td>20〜25</td><td>80〜100</td><td>80〜100</td><td>28〜35</td><td>60〜75</td><td>60〜75</td><td>80〜100</td><td>80〜100</td></tr>
+</tbody></table></div>
+</section>
+</details>
+
+<details class="card pet-details">
+<summary>ペット</summary>
+<section class="pet-content">
+<h3 class="pet-subhead">① ペットのステータス</h3>
+<p class="hint">10レベルごとの増加量と元の数値です。</p>
+<div class="pet-table-wrap"><table class="pet-table">
+<thead><tr><th>分類</th><th>ステータス</th><th>10Lvごとの増加</th><th>元の数値</th></tr></thead><tbody>
+<tr><th rowspan="4">虹ステ</th><td>反撃（乗算）</td><td>1</td><td>5</td></tr>
+<tr><td>連撃（乗算）</td><td>1</td><td>5</td></tr>
+<tr><td>通常（乗算）</td><td>0.8</td><td>4</td></tr>
+<tr><td>技能会心</td><td>2</td><td>10</td></tr>
+<tr><th rowspan="4">金ステ</th><td>反撃（乗算）</td><td>1</td><td>5</td></tr>
+<tr><td>連撃（乗算）</td><td>1</td><td>5</td></tr>
+<tr><td>通常（乗算）</td><td>0.8</td><td>4</td></tr>
+<tr><td>技能会心</td><td>2</td><td>10</td></tr>
+<tr><th rowspan="8">青ステ</th><td>反撃</td><td>30</td><td>150</td></tr>
+<tr><td>連撃</td><td>30</td><td>150</td></tr>
+<tr><td>会心</td><td>15</td><td>75</td></tr>
+<tr><td>仲間</td><td>8</td><td>40</td></tr>
+<tr><td>技能</td><td>8</td><td>40</td></tr>
+<tr><td>通常</td><td>24</td><td>120</td></tr>
+<tr><td>抵抗</td><td>15</td><td>75</td></tr>
+<tr><td>再生</td><td>2</td><td>10</td></tr>
+<tr><th rowspan="3">紫ステ</th><td>反撃（乗算）</td><td>1.5</td><td>7.5</td></tr>
+<tr><td>連撃（乗算）</td><td>1.5</td><td>7.5</td></tr>
+<tr><td>技能会心</td><td>3</td><td>15</td></tr>
+</tbody></table></div>
+<h3 class="pet-subhead">② ペットレベル上げに必要な素材</h3>
+<p class="hint">必要数はレベル帯ごとに表示しています。表は左右にスクロールできます。</p>
+<div class="pet-table-wrap"><table class="pet-table pet-material-table">
+<thead><tr><th>レア度</th><th>アイテム</th><th>0〜10</th><th>11〜20</th><th>21〜30</th><th>31〜40</th><th>41〜50</th><th>51〜60</th><th>61〜70</th><th>71〜80</th><th>81〜90</th><th>91〜100</th><th>101〜110</th><th>111〜120</th><th>121〜130</th><th>131〜140</th></tr></thead><tbody>
+<tr><th rowspan="2">レア</th><td>ヨークの実</td><td>116</td><td>766</td><td>2,121</td><td>4,287</td><td>7,357</td><td>11,420</td><td>16,568</td><td>22,894</td><td>30,500</td><td>39,499</td><td>49,981</td><td>62,020</td><td>75,685</td><td>91,151</td></tr>
+<tr><td>ミーミルの泉</td><td>1</td><td>5</td><td>10</td><td>20</td><td>40</td><td>80</td><td>150</td><td>250</td><td>400</td><td>750</td><td>1,500</td><td>3,000</td><td>6,000</td><td>10,000</td></tr>
+<tr><th rowspan="2">上級</th><td>ヨークの実</td><td>96</td><td>639</td><td>1,768</td><td>3,572</td><td>6,130</td><td>9,515</td><td>13,807</td><td>19,080</td><td>25,416</td><td>32,916</td><td>41,652</td><td>51,684</td><td>63,072</td><td>75,960</td></tr>
+<tr><td>ミーミルの泉</td><td>1</td><td>5</td><td>10</td><td>20</td><td>40</td><td>80</td><td>150</td><td>250</td><td>400</td><td>750</td><td>1,500</td><td>3,000</td><td>6,000</td><td>10,000</td></tr>
+<tr><th rowspan="2">普通</th><td>ヨークの実</td><td>80</td><td>533</td><td>1,474</td><td>2,977</td><td>5,109</td><td>7,929</td><td>11,506</td><td>15,900</td><td>21,180</td><td>27,430</td><td>34,710</td><td>43,070</td><td>52,560</td><td>63,300</td></tr>
+<tr><td>ミーミルの泉</td><td>1</td><td>5</td><td>10</td><td>20</td><td>40</td><td>80</td><td>150</td><td>250</td><td>400</td><td>750</td><td>1,500</td><td>3,000</td><td>6,000</td><td>10,000</td></tr>
+</tbody></table></div>
+</section>
+</details>
+<style>
+.pet-details{padding:14px 15px}
+.pet-details summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-size:17px;font-weight:750;min-height:34px;user-select:none}
+.pet-details summary::-webkit-details-marker{display:none}
+.pet-details summary::before{content:"▶";font-size:12px;color:var(--accent);transition:transform .18s ease}
+.pet-details[open] summary{margin-bottom:10px}
+.pet-details[open] summary::before{transform:rotate(90deg)}
+.pet-content{min-width:0}
+.pet-subhead{font-size:14px;margin:18px 0 10px}
+.pet-content .hint{margin:0 0 10px}
+.pet-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
+.pet-table{border-collapse:separate;border-spacing:0;font-size:11px;white-space:nowrap}
+.pet-table th,.pet-table td{padding:9px 11px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center}
+.pet-table thead th{background:#eef1ff;color:#39436f;font-weight:700}
+.pet-table tbody th{background:#f6f7ff;color:#39436f}
+.pet-table tbody tr:last-child th,.pet-table tbody tr:last-child td{border-bottom:0}
+.pet-material-table td:nth-child(2){font-weight:700;text-align:left}
+.pet-material-table td,.pet-material-table th{font-variant-numeric:tabular-nums}
+</style>
+
+<style>
+.martial-details{padding:14px 15px}
+.martial-details summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-size:17px;font-weight:750;min-height:34px;user-select:none}
+.martial-details summary::-webkit-details-marker{display:none}
+.martial-details summary::before{content:"▶";font-size:12px;color:var(--accent);transition:transform .18s ease}
+.martial-details[open] summary{margin-bottom:10px}
+.martial-details[open] summary::before{transform:rotate(90deg)}
+.martial-details>.preview-card{margin:10px 0;padding:15px;box-shadow:none}
+.martial-details>.preview-card:last-of-type{margin-bottom:0}
+.preview-card h3.subhead{font-size:14px;margin:18px 0 10px}
+.table-note{font-size:11px;color:var(--muted);background:#f6f7fc;padding:9px 10px;border-radius:9px;margin-bottom:10px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;max-width:100%;-webkit-overflow-scrolling:touch}
+.level-table,.cost-table{border-collapse:separate;border-spacing:0;font-size:11px;white-space:nowrap}
+.level-table th,.level-table td,.cost-table th,.cost-table td{padding:9px 10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center}
+.level-table th,.cost-table th{background:#eef1ff;color:#39436f;font-weight:700;position:sticky;top:0}
+.level-table td:first-child,.level-table th:first-child{position:sticky;left:0;background:#f6f7ff;font-weight:800;z-index:1}
+.level-table th:first-child{z-index:2}
+.level-table tr:last-child td,.cost-table tr:last-child td{border-bottom:0}
+.cost-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.cost-table{width:100%;white-space:normal;min-width:490px}
+.cost-table td:first-child{font-weight:700;white-space:nowrap}
+.cumulative-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cumulative-item{display:flex;justify-content:space-between;gap:8px;align-items:center;background:#f8f9ff;border:1px solid var(--line);padding:10px 11px;border-radius:10px;font-size:12px}
+.cumulative-item span{color:var(--muted)}
+.cumulative-item strong{font-size:13px;font-variant-numeric:tabular-nums}
+.total-box{margin-top:12px;padding:15px;border-radius:13px;background:#eef1ff;text-align:center}
+.total-box small{display:block;color:var(--muted);font-size:11px}
+.total-box strong{display:block;font-size:25px;color:#465acb;margin-top:4px}
+@media(max-width:420px){.cumulative-grid{grid-template-columns:1fr 1fr}}
+.soul-stats-card h2{margin-bottom:8px}
+.soul-stats-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.soul-stats-row{display:flex;gap:7px;width:max-content;white-space:nowrap}
+.soul-stats-row div{display:flex;align-items:center;justify-content:center;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#f2f4ff;color:#39436f;font-size:12px;font-weight:700}
+
+</style>
+
+<button class="secondary" id="reset">すべて0にリセット</button>
+<p class="foot">計算式：基礎値 × (1＋加算合計÷100) × (1＋乗算合計÷100)<br>加算・乗算の追加量は「％ポイント」です。ゲーム内の端数処理により表示値と差が出る場合があります。</p>
+</main>
+<script>
+const ids=["base","add","multi","target","baseUp","addUp","multiUp"];
+const el=id=>document.getElementById(id), num=id=>Number(el(id).value)||0;
+const fmt=x=>Number.isFinite(x)?x.toLocaleString("ja-JP",{maximumFractionDigits:2}):"計算不可";
+const needed=x=>x===null?"計算不可":x<=0?"追加強化不要":"+"+fmt(x);
+function update(){
+ const b=num("base"),a=num("add"),m=num("multi"),t=Math.max(0,num("target"));
+ const bu=num("baseUp"),au=num("addUp"),mu=num("multiUp");
+ const current=b*(1+a/100)*(1+m/100);
+ const nb=b+bu,na=a+au,nm=m+mu;
+ const projected=nb*(1+na/100)*(1+nm/100);
+ const valid=nb>0 && 1+na/100>0 && 1+nm/100>0;
+ const nBase=valid?t/((1+na/100)*(1+nm/100))-nb:null;
+ const nAdd=valid?100*(t/(nb*(1+nm/100))-1)-na:null;
+ const nMulti=valid?100*(t/(nb*(1+na/100))-1)-nm:null;
+ el("current").textContent=fmt(current);el("gap").textContent=fmt(t-current);
+ el("goalState").textContent=t<=0?"目標未設定":current>=t?"達成済み":"未達成";
+ el("projected").textContent=fmt(projected);el("increase").textContent=fmt(projected-current);
+ el("projectedGap").textContent=fmt(t-projected);
+ el("projectedState").textContent=t<=0?"目標値を入力してください":projected>=t?"目標達成！":"目標まであと "+fmt(t-projected);
+ el("projectedState").className="status "+(t>0&&projected>=t?"ok":"warn");
+ el("needBase").textContent=needed(nBase);el("needAdd").textContent=needed(nAdd);el("needMulti").textContent=needed(nMulti);
+}
+ids.forEach(id=>el(id).addEventListener("input",update));
+el("reset").addEventListener("click",()=>{ids.forEach(id=>el(id).value="0");update()});
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+update();
+</script>
+</body></html>
