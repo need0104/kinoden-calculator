@@ -1,0 +1,9 @@
+{
+  "name": "きの伝ステータス計算機",
+  "short_name": "きの伝計算機",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f6ff",
+  "theme_color": "#5b6ee1",
+  "icons": []
+}
